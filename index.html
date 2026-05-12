@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="KosManager — Sistem manajemen kamar kos modern. Kelola kamar, penghuni, order, perbaikan, dan fasilitas dengan mudah.">
+  <title>KosManager — Room Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body>
+
+  <!-- ══════════════════════════ SIDEBAR ══════════════════════════ -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <h1>Kos<span>Manager</span></h1>
+      <p>v1.0.0 · admin</p>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-label">Utama</div>
+        <button class="nav-item active" onclick="navigate('dashboard')">
+          <i data-lucide="layout-dashboard"></i> Dashboard
+        </button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Master Data</div>
+        <button class="nav-item" onclick="navigate('master-kamar')">
+          <i data-lucide="door-open"></i> Tipe Kamar
+        </button>
+        <button class="nav-item" onclick="navigate('master-customer')">
+          <i data-lucide="users"></i> Customer
+        </button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Operasional</div>
+        <button class="nav-item" onclick="navigate('manajemen-kamar')">
+          <i data-lucide="grid-2x2"></i> Manajemen Kamar
+        </button>
+        <button class="nav-item" onclick="navigate('order')">
+          <i data-lucide="file-text"></i> Order / Sewa <span class="badge" id="order-badge"></span>
+        </button>
+        <button class="nav-item" onclick="navigate('pindah-kamar')">
+          <i data-lucide="arrow-right-left"></i> Pindah Kamar
+        </button>
+        <button class="nav-item" onclick="navigate('perbaikan')">
+          <i data-lucide="wrench"></i> Perbaikan <span class="badge" id="repair-badge"></span>
+        </button>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Lainnya</div>
+        <button class="nav-item" onclick="navigate('fasilitas')">
+          <i data-lucide="building-2"></i> Fasilitas Umum
+        </button>
+        <button class="nav-item" onclick="navigate('log')">
+          <i data-lucide="scroll-text"></i> Log Aktivitas
+        </button>
+        <button class="nav-item" onclick="navigate('permintaan')">
+          <i data-lucide="inbox"></i> Permintaan User <span class="badge" id="req-badge"></span>
+        </button>
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <button class="nav-item" style="color:var(--slate-500)" onclick="openSettingsModal()">
+        <i data-lucide="settings"></i> Pengaturan
+      </button>
+      <button class="nav-item" style="color:var(--slate-500)" onclick="resetAllData()">
+        <i data-lucide="rotate-ccw"></i> Reset Data
+      </button>
+      <button class="nav-item" style="color:#ef4444" onclick="doLogout()">
+        <i data-lucide="log-out"></i> Keluar
+      </button>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════ MAIN ══════════════════════════ -->
+  <div id="main">
+    <!-- TOPBAR -->
+    <header id="topbar">
+      <div class="topbar-left">
+        <button class="btn-icon" id="menu-toggle" onclick="toggleSidebar()">
+          <i data-lucide="menu" style="width:16px;height:16px"></i>
+        </button>
+        <span class="topbar-title" id="page-title">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <div class="avatar">AD</div>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <main id="page-content"></main>
+  </div>
+
+  <!-- ══════════════════════════ MODAL CONTAINER ══════════════════════════ -->
+  <div id="modal-container"></div>
+
+  <!-- ══════════════════════════ TOAST CONTAINER ══════════════════════════ -->
+  <div id="toast-container"></div>
+
+  <!-- ══════════════════════════ TEMPLATES ══════════════════════════ -->
+
+  <!-- Confirm Dialog -->
+  <template id="tpl-modal-confirm">
+    <div class="confirm-overlay">
+      <div class="confirm-box">
+        <div class="confirm-icon ic-red"><i data-lucide="alert-triangle" style="width:24px;height:24px"></i></div>
+        <div class="confirm-title"></div>
+        <div class="confirm-msg"></div>
+        <div class="confirm-actions">
+          <button class="btn btn-secondary" data-action="cancel">Batal</button>
+          <button class="btn btn-danger" data-action="confirm">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Settings Modal -->
+  <template id="tpl-modal-settings">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">Pengaturan</span><button class="modal-close"
+          data-action="close"><i data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="detail-row"><span class="detail-key">Versi</span><span class="detail-val">1.0.0</span></div>
+        <div class="detail-row"><span class="detail-key">Penyimpanan</span><span class="detail-val">MySQL
+            Database</span></div>
+        <div
+          style="margin-top:16px;padding:12px;background:var(--green-50);border-radius:8px;font-size:12px;color:var(--green-700)">
+          <b>✅ Info:</b> Data tersimpan di MySQL database server.</div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Tutup</button></div>
+    </div>
+  </template>
+
+  <!-- Dashboard Page -->
+  <template id="tpl-dashboard-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Selamat datang, Admin 👋</h2>
+          <p data-bind="dateText"></p>
+        </div>
+        <button class="btn btn-primary" data-action="create-order"><i data-lucide="plus"
+            style="width:14px;height:14px"></i> Buat Order</button>
+      </div>
+      <div class="stats-grid" data-slot="stats"></div>
+      <div class="two-col" style="margin-bottom:14px">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Pendapatan Penyewaan</span></div>
+          <div class="chart-bars" data-slot="chart"></div>
+          <div style="font-size:11px;color:var(--slate-400);text-align:center;margin-top:6px">Dalam jutaan Rp</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Order Terbaru</span><button class="btn btn-secondary btn-sm"
+              data-action="view-orders">Lihat Semua</button></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Kamar</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody data-slot="recent-orders"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Aktivitas Terkini</span></div>
+          <div class="activity-list" data-slot="recent-logs"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Overview Kamar</span><button
+              class="btn btn-secondary btn-sm" data-action="view-rooms">Detail</button></div>
+          <div class="legend" data-slot="legend"></div>
+          <div class="room-grid" data-slot="room-overview"></div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Item: Stat Card -->
+  <template id="tpl-stat-card">
+    <div class="stat-card">
+      <div class="icon-wrap"><i style="width:16px;height:16px"></i></div>
+      <div class="label"></div>
+      <div class="value"></div>
+      <div class="sub"></div>
+    </div>
+  </template>
+
+  <!-- Item: Chart Bar -->
+  <template id="tpl-chart-bar">
+    <div class="chart-bar-wrap">
+      <div class="chart-bar"></div><span class="chart-bar-label"></span>
+    </div>
+  </template>
+
+  <!-- Item: Recent Order Row -->
+  <template id="tpl-recent-order-row">
+    <tr>
+      <td>
+        <div class="ro-customer" style="font-weight:600"></div>
+        <div class="ro-id" style="font-size:11px;color:var(--slate-400)"></div>
+      </td>
+      <td class="ro-room"></td>
+      <td class="ro-status"></td>
+    </tr>
+  </template>
+
+  <!-- Item: Activity Item -->
+  <template id="tpl-activity-item">
+    <div class="activity-item">
+      <div class="act-dot"><i style="width:14px;height:14px"></i></div>
+      <div class="act-content">
+        <div class="act-title"></div>
+        <div class="act-detail act-meta"></div>
+        <div class="act-time act-meta"></div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Item: Room Cell -->
+  <template id="tpl-room-cell">
+    <div class="room-cell">
+      <div class="room-num"></div>
+      <div class="room-type"></div>
+      <div class="room-status-text" style="font-size:10px;margin-top:2px;opacity:.7"></div>
+    </div>
+  </template>
+
+  <!-- Item: Legend Item -->
+  <template id="tpl-legend-item">
+    <div class="legend-item">
+      <div class="legend-dot"></div><span class="legend-text"></span>
+    </div>
+  </template>
+
+  <!-- ─── ROOMS PAGE TEMPLATES ─── -->
+
+  <!-- Master Kamar Page -->
+  <template id="tpl-master-kamar-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Tipe Kamar</h2>
+          <p>Kelola data master kamar kos</p>
+        </div>
+        <button class="btn btn-primary" data-action="add-room"><i data-lucide="plus" style="width:14px;height:14px"></i>
+          Tambah Kamar</button>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="search-wrap"><i data-lucide="search" class="search-icon" style="width:14px;height:14px"></i><input
+              id="room-search" placeholder="Cari kamar..." /></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID Kamar</th>
+                <th>Tipe</th>
+                <th>Lantai</th>
+                <th>Tipe Sewa</th>
+                <th>Harga</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="room-tbody" data-slot="room-rows"></tbody>
+          </table>
+        </div>
+        <div class="pagination"><span class="info" data-bind="count"></span></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-room-table-row">
+    <tr>
+      <td><b class="r-id"></b></td>
+      <td class="r-type"></td>
+      <td class="r-floor"></td>
+      <td class="r-rent"></td>
+      <td class="r-price"></td>
+      <td class="r-status"></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" data-action="view"><i data-lucide="eye"
+              style="width:12px;height:12px"></i></button>
+          <button class="btn btn-secondary btn-sm" data-action="edit"><i data-lucide="pencil"
+              style="width:12px;height:12px"></i></button>
+          <button class="btn btn-danger btn-sm" data-action="delete"><i data-lucide="trash-2"
+              style="width:12px;height:12px"></i></button>
+        </div>
+      </td>
+    </tr>
+  </template>
+
+  <!-- Manajemen Kamar Page -->
+  <template id="tpl-manajemen-kamar-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Manajemen Kamar</h2>
+          <p>Pantau &amp; kelola semua unit kamar</p>
+        </div>
+      </div>
+      <div class="page-tabs">
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="list">List Kamar</button>
+      </div>
+      <div id="kamar-tab-content"></div>
+    </div>
+  </template>
+
+  <template id="tpl-kamar-list-row">
+    <tr>
+      <td><b class="kl-id"></b>
+        <div style="font-size:11px;color:var(--slate-400)" class="kl-floor"></div>
+      </td>
+      <td class="kl-type"></td>
+      <td class="kl-tenant"></td>
+      <td class="kl-price"></td>
+      <td class="kl-status"></td>
+      <td><button class="btn btn-secondary btn-sm" data-action="edit-status">Edit Status</button></td>
+    </tr>
+  </template>
+
+  <!-- Room Modals -->
+  <template id="tpl-modal-add-room">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">Tambah Kamar</span><button class="modal-close"
+          data-action="close"><i data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">ID Kamar</label><input class="form-input" id="mk-id"
+              placeholder="A101" /></div>
+          <div class="form-group"><label class="form-label">Lantai</label><select class="form-input" id="mk-floor">
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+            </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Tipe Kamar</label><select class="form-input" id="mk-type">
+              <option>Standar</option>
+              <option>VIP</option>
+              <option>Executive</option>
+            </select></div>
+          <div class="form-group"><label class="form-label">Tipe Sewa</label><select class="form-input" id="mk-rent">
+              <option>Harian</option>
+              <option>Bulanan</option>
+              <option>Tahunan</option>
+            </select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Harga Sewa</label><input class="form-input" type="number"
+            id="mk-price" placeholder="800000" /></div>
+        <div class="form-group"><label class="form-label">Fasilitas Kamar</label><textarea class="form-input" rows="2"
+            id="mk-fac" placeholder="AC, WiFi, Kamar Mandi Dalam..."></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save">Simpan</button></div>
+    </div>
+  </template>
+
+  <template id="tpl-modal-edit-room">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title"></span><button class="modal-close" data-action="close"><i
+            data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Lantai</label><select class="form-input" id="ek-floor">
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+            </select></div>
+          <div class="form-group"><label class="form-label">Tipe</label><select class="form-input" id="ek-type">
+              <option>Standar</option>
+              <option>VIP</option>
+              <option>Executive</option>
+            </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Tipe Sewa</label><select class="form-input" id="ek-rent">
+              <option>Harian</option>
+              <option>Bulanan</option>
+              <option>Tahunan</option>
+            </select></div>
+          <div class="form-group"><label class="form-label">Harga</label><input class="form-input" type="number"
+              id="ek-price" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Fasilitas</label><textarea class="form-input" rows="2"
+            id="ek-fac"></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save">Simpan</button></div>
+    </div>
+  </template>
+
+  <template id="tpl-modal-room-detail">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title"></span><button class="modal-close" data-action="close"><i
+            data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div class="rd-badge"></div>
+          <select class="filter-select" id="rd-status" style="font-size:12px">
+            <option value="empty">Kosong</option>
+            <option value="occupied">Terisi</option>
+            <option value="cleaning">Need Cleaning</option>
+            <option value="maintenance">Perbaikan</option>
+          </select>
+        </div>
+        <div class="detail-row"><span class="detail-key">ID Kamar</span><span class="detail-val rd-id"></span></div>
+        <div class="detail-row"><span class="detail-key">Lantai</span><span class="detail-val rd-floor"></span></div>
+        <div class="detail-row"><span class="detail-key">Tipe</span><span class="detail-val rd-type"></span></div>
+        <div class="detail-row"><span class="detail-key">Tipe Sewa</span><span class="detail-val rd-rent"></span></div>
+        <div class="detail-row"><span class="detail-key">Harga</span><span class="detail-val rd-price"></span></div>
+        <div class="detail-row"><span class="detail-key">Penghuni</span><span class="detail-val rd-tenant"></span></div>
+        <div class="detail-row"><span class="detail-key">Sewa Hingga</span><span class="detail-val rd-until"></span>
+        </div>
+        <div class="detail-row"><span class="detail-key">Fasilitas</span><span class="detail-val rd-fac"></span></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Tutup</button><button
+          class="btn btn-primary" data-action="save-status">Simpan Status</button></div>
+    </div>
+  </template>
+
+
+  <!-- ─── CUSTOMER PAGE TEMPLATES ─── -->
+  <template id="tpl-customer-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Customer</h2>
+          <p>Data penghuni kos</p>
+        </div>
+        <button class="btn btn-primary" data-action="add-customer"><i data-lucide="user-plus"
+            style="width:14px;height:14px"></i> Tambah Customer</button>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="search-wrap"><i data-lucide="search" class="search-icon" style="width:14px;height:14px"></i><input
+              id="cust-search" placeholder="Cari nama, email, WA..." /></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama</th>
+                <th>Email / WA</th>
+                <th>KTP</th>
+                <th>Kamar</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="cust-tbody" data-slot="customer-rows"></tbody>
+          </table>
+        </div>
+        <div class="pagination"><span class="info" data-bind="count"></span></div>
+      </div>
+    </div>
+  </template>
+  <template id="tpl-customer-row">
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--slate-400)" class="c-id"></span></td>
+      <td>
+        <div style="font-weight:600" class="c-name"></div>
+      </td>
+      <td>
+        <div style="color:var(--blue-600)" class="c-email"></div>
+        <div style="font-size:12px;color:var(--slate-400)" class="c-wa"></div>
+      </td>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px" class="c-ktp"></span></td>
+      <td class="c-room"></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" data-action="view"><i data-lucide="eye"
+              style="width:12px;height:12px"></i></button>
+          <button class="btn btn-secondary btn-sm" data-action="edit"><i data-lucide="pencil"
+              style="width:12px;height:12px"></i></button>
+          <button class="btn btn-danger btn-sm" data-action="delete"><i data-lucide="trash-2"
+              style="width:12px;height:12px"></i></button>
+        </div>
+      </td>
+    </tr>
+  </template>
+  <template id="tpl-modal-add-customer">
+    <div class="modal modal-lg">
+      <div class="modal-header"><span class="modal-title">Tambah Customer</span><button class="modal-close"
+          data-action="close"><i data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Nama Lengkap</label><input class="form-input" id="ac-name"
+              placeholder="Nama penghuni" /></div>
+          <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email"
+              id="ac-email" placeholder="email@domain.com" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">WhatsApp</label><input class="form-input" id="ac-wa"
+              placeholder="08xxxxxxxxxx" /></div>
+          <div class="form-group"><label class="form-label">No. KTP</label><input class="form-input" id="ac-ktp"
+              placeholder="16 digit NIK" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Kontak Darurat 1</label><input class="form-input"
+              id="ac-em1" placeholder="Nama – 08xxx" /></div>
+          <div class="form-group"><label class="form-label">Kontak Darurat 2</label><input class="form-input"
+              id="ac-em2" placeholder="Nama – 08xxx" /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save">Simpan Customer</button></div>
+    </div>
+  </template>
+  <template id="tpl-modal-edit-customer">
+    <div class="modal modal-lg">
+      <div class="modal-header"><span class="modal-title"></span><button class="modal-close" data-action="close"><i
+            data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Nama</label><input class="form-input" id="ec-name" /></div>
+          <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="ec-email" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">WhatsApp</label><input class="form-input" id="ec-wa" />
+          </div>
+          <div class="form-group"><label class="form-label">KTP</label><input class="form-input" id="ec-ktp" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Kontak Darurat 1</label><input class="form-input"
+              id="ec-em1" /></div>
+          <div class="form-group"><label class="form-label">Kontak Darurat 2</label><input class="form-input"
+              id="ec-em2" /></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save">Simpan</button></div>
+    </div>
+  </template>
+  <template id="tpl-modal-customer-detail">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title"></span><button class="modal-close" data-action="close"><i
+            data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="detail-row"><span class="detail-key">ID</span><span class="detail-val cd-id"></span></div>
+        <div class="detail-row"><span class="detail-key">Email</span><span class="detail-val cd-email"></span></div>
+        <div class="detail-row"><span class="detail-key">WhatsApp</span><span class="detail-val cd-wa"></span></div>
+        <div class="detail-row"><span class="detail-key">KTP</span><span class="detail-val cd-ktp"
+            style="font-family:'DM Mono',monospace"></span></div>
+        <div class="detail-row"><span class="detail-key">Kamar</span><span class="detail-val cd-room"></span></div>
+        <div class="detail-row"><span class="detail-key">Darurat 1</span><span class="detail-val cd-em1"></span></div>
+        <div class="detail-row"><span class="detail-key">Darurat 2</span><span class="detail-val cd-em2"></span></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Tutup</button></div>
+    </div>
+  </template>
+
+  <!-- ─── ORDER PAGE TEMPLATES ─── -->
+  <template id="tpl-order-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Order / Penyewaan</h2>
+          <p>Kelola transaksi sewa kamar</p>
+        </div>
+        <button class="btn btn-primary" data-action="add-order"><i data-lucide="plus"
+            style="width:14px;height:14px"></i> Buat Order</button>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="search-wrap"><i data-lucide="search" class="search-icon" style="width:14px;height:14px"></i><input
+              id="ord-search" placeholder="Cari order..." /></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID Order</th>
+                <th>Customer</th>
+                <th>Kamar</th>
+                <th>Periode</th>
+                <th>Tipe</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="ord-tbody" data-slot="order-rows"></tbody>
+          </table>
+        </div>
+        <div class="pagination"><span class="info" data-bind="count"></span></div>
+      </div>
+    </div>
+  </template>
+  <template id="tpl-order-row">
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--blue-600)" class="o-id"></span></td>
+      <td>
+        <div style="font-weight:600" class="o-customer"></div>
+      </td>
+      <td><b class="o-room"></b></td>
+      <td>
+        <div style="font-size:12px" class="o-start"></div>
+        <div style="font-size:12px;color:var(--slate-400)" class="o-end"></div>
+      </td>
+      <td class="o-type"></td>
+      <td style="font-weight:600" class="o-total"></td>
+      <td class="o-status"></td>
+      <td>
+        <div style="display:flex;gap:6px" class="o-actions"></div>
+      </td>
+    </tr>
+  </template>
+  <template id="tpl-modal-add-order">
+    <div class="modal modal-lg">
+      <div class="modal-header"><span class="modal-title">Buat Order Baru</span><button class="modal-close"
+          data-action="close"><i data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div
+          style="background:var(--slate-50);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--slate-500)">
+          <i data-lucide="info" style="width:13px;height:13px;display:inline;vertical-align:middle"></i> Pilih customer
+          dan kamar kosong</div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Customer</label><select class="form-input" id="no-cust">
+              <option value="">-- Pilih Customer --</option>
+            </select></div>
+          <div class="form-group"><label class="form-label">Kamar</label><select class="form-input" id="no-room">
+              <option value="">-- Pilih Kamar --</option>
+            </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Tipe Sewa</label><select class="form-input" id="no-type">
+              <option>Harian</option>
+              <option selected>Bulanan</option>
+              <option>Tahunan</option>
+            </select></div>
+          <div class="form-group"><label class="form-label">Mulai</label><input type="date" class="form-input"
+              id="no-start" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Akhir</label><input type="date" class="form-input"
+            id="no-end" /></div>
+        <div
+          style="background:var(--blue-50);border:1px solid var(--blue-200);border-radius:8px;padding:14px;margin-top:8px">
+          <div style="font-size:12px;font-weight:600;color:var(--blue-700);margin-bottom:8px">RINGKASAN ORDER</div>
+          <div class="detail-row"><span class="detail-key">Total</span><span class="detail-val" id="no-total-display"
+              style="color:var(--blue-700);font-size:16px">Rp 0</span></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save"><i data-lucide="check" style="width:13px;height:13px"></i> Simpan
+          Order</button></div>
+    </div>
+  </template>
+  <template id="tpl-modal-order-detail">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title"></span><button class="modal-close" data-action="close"><i
+            data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div style="margin-bottom:14px" class="od-badge"></div>
+        <div class="detail-row"><span class="detail-key">Customer</span><span class="detail-val od-customer"></span>
+        </div>
+        <div class="detail-row"><span class="detail-key">Kamar</span><span class="detail-val od-room"></span></div>
+        <div class="detail-row"><span class="detail-key">Tipe Sewa</span><span class="detail-val od-type"></span></div>
+        <div class="detail-row"><span class="detail-key">Mulai</span><span class="detail-val od-start"></span></div>
+        <div class="detail-row"><span class="detail-key">Selesai</span><span class="detail-val od-end"></span></div>
+        <div class="detail-row"><span class="detail-key">Total</span><span class="detail-val od-total"
+            style="color:var(--blue-600)"></span></div>
+      </div>
+      <div class="modal-footer" data-slot="detail-footer"></div>
+    </div>
+  </template>
+
+  <!-- ─── PINDAH KAMAR TEMPLATES ─── -->
+  <template id="tpl-pindah-kamar-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Pindah Kamar</h2>
+          <p>Pindahkan penghuni antar kamar</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px">Kamar Terisi</div>
+          <div data-slot="occupied" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title pk-avail-title" style="margin-bottom:14px"></div>
+          <div data-slot="empty" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </div>
+    </div>
+  </template>
+  <template id="tpl-occupied-room-item">
+    <div
+      style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--slate-200);border-radius:8px;cursor:pointer">
+      <div>
+        <div style="font-weight:600" class="pk-room-id"></div>
+        <div style="font-size:12px;color:var(--slate-400)" class="pk-tenant"></div>
+      </div>
+      <button class="btn btn-primary btn-sm">Pindah <i data-lucide="arrow-right"
+          style="width:12px;height:12px"></i></button>
+    </div>
+  </template>
+  <template id="tpl-empty-room-item">
+    <div
+      style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--green-50);border:1px solid var(--green-200);border-radius:8px">
+      <div>
+        <div style="font-weight:600;color:var(--green-700)" class="er-id"></div>
+        <div style="font-size:12px;color:var(--green-600)" class="er-info"></div>
+      </div>
+      <span class="badge badge-green">Kosong</span>
+    </div>
+  </template>
+  <template id="tpl-modal-pindah-kamar">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">Form Pindah Kamar</span><button class="modal-close"
+          data-action="close"><i data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Penghuni</label><input class="form-input pk-tenant-name"
+            readonly style="background:var(--slate-50)" /></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Kamar Asal</label><input class="form-input" id="pk-from"
+              readonly style="background:var(--slate-50)" /></div>
+          <div class="form-group"><label class="form-label">Kamar Tujuan</label><select class="form-input" id="pk-to">
+              <option value="">-- Pilih --</option>
+            </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Mulai Periode Baru</label><input type="date"
+              class="form-input" id="pk-start" /></div>
+          <div class="form-group"><label class="form-label">Akhir Periode</label><input type="date" class="form-input"
+              id="pk-end" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Catatan</label><textarea class="form-input" rows="2"
+            id="pk-note" placeholder="Alasan pindah..."></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="confirm">Konfirmasi Pindah</button></div>
+    </div>
+  </template>
+
+  <!-- ─── PERBAIKAN TEMPLATES ─── -->
+  <template id="tpl-perbaikan-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Perbaikan</h2>
+          <p>Monitor kerusakan kamar &amp; fasilitas umum</p>
+        </div>
+        <button class="btn btn-primary" data-action="add-repair"><i data-lucide="plus"
+            style="width:14px;height:14px"></i> Laporkan Kerusakan</button>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="search-wrap"><i data-lucide="search" class="search-icon" style="width:14px;height:14px"></i><input
+              id="rep-search" placeholder="Cari laporan..." /></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Target</th>
+                <th>Masalah</th>
+                <th>Dilaporkan</th>
+                <th>Teknisi</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rep-tbody" data-slot="repair-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </template>
+  <template id="tpl-repair-row">
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--slate-400)" class="rp-id"></span></td>
+      <td><b class="rp-target"></b></td>
+      <td class="rp-issue"></td>
+      <td style="font-size:12px;color:var(--slate-400)" class="rp-reported"></td>
+      <td class="rp-tech"></td>
+      <td class="rp-status"></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" data-action="update">Update</button>
+          <button class="btn btn-danger btn-sm" data-action="delete"><i data-lucide="trash-2"
+              style="width:12px;height:12px"></i></button>
+        </div>
+      </td>
+    </tr>
+  </template>
+  <template id="tpl-modal-add-repair">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">Laporkan Kerusakan</span><button class="modal-close"
+          data-action="close"><i data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Jenis</label><select class="form-input" id="nr-type">
+            <option value="kamar">Kamar</option>
+            <option value="fasum">Fasilitas Umum</option>
+          </select></div>
+        <div class="form-group"><label class="form-label">Target</label><select class="form-input"
+            id="nr-target"></select></div>
+        <div class="form-group"><label class="form-label">Deskripsi Masalah</label><textarea class="form-input" rows="3"
+            id="nr-issue" placeholder="Jelaskan kerusakan..."></textarea></div>
+        <div class="form-group"><label class="form-label">Teknisi</label><input class="form-input" id="nr-tech"
+            placeholder="Nama teknisi (opsional)" /></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save">Simpan Laporan</button></div>
+    </div>
+  </template>
+  <template id="tpl-modal-update-repair">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title"></span><button class="modal-close" data-action="close"><i
+            data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="detail-row"><span class="detail-key">Target</span><span class="detail-val ur-target"></span></div>
+        <div class="detail-row"><span class="detail-key">Masalah</span><span class="detail-val ur-issue"></span></div>
+        <div class="form-group" style="margin-top:16px"><label class="form-label">Status</label>
+          <select class="form-input" id="ur-status">
+            <option value="pending">Pending</option>
+            <option value="repairing">Sedang Perbaikan</option>
+            <option value="done">Selesai</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Teknisi</label><input class="form-input" id="ur-tech" /></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save">Simpan</button></div>
+    </div>
+  </template>
+
+  <!-- ─── FASILITAS TEMPLATES ─── -->
+  <template id="tpl-fasilitas-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Fasilitas Umum</h2>
+          <p>Kelola fasilitas bersama di kos</p>
+        </div>
+        <button class="btn btn-primary" data-action="add-facility"><i data-lucide="plus"
+            style="width:14px;height:14px"></i> Tambah Fasilitas</button>
+      </div>
+      <div class="three-col" style="margin-bottom:14px" data-slot="facility-cards"></div>
+    </div>
+  </template>
+  <template id="tpl-facility-card">
+    <div class="card" style="position:relative">
+      <div style="position:absolute;top:14px;right:14px" class="fc-status"></div>
+      <div
+        style="width:40px;height:40px;border-radius:10px;background:var(--blue-50);display:flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--blue-600)">
+        <i data-lucide="building-2" style="width:18px;height:18px"></i></div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px" class="fc-name"></div>
+      <div style="font-size:12px;color:var(--slate-400);margin-bottom:8px" class="fc-meta"></div>
+      <div style="font-size:13px;color:var(--slate-600);margin-bottom:14px" class="fc-desc"></div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" data-action="edit"><i data-lucide="pencil"
+            style="width:12px;height:12px"></i></button>
+        <button class="btn btn-danger btn-sm" data-action="delete"><i data-lucide="trash-2"
+            style="width:12px;height:12px"></i></button>
+      </div>
+    </div>
+  </template>
+  <template id="tpl-modal-add-facility">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">Tambah Fasilitas</span><button class="modal-close"
+          data-action="close"><i data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Nama Fasilitas</label><input class="form-input" id="af-name"
+            placeholder="Nama fasilitas" /></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Lantai</label><input class="form-input" id="af-floor"
+              placeholder="1" /></div>
+          <div class="form-group"><label class="form-label">Status</label><select class="form-input" id="af-status">
+              <option value="ok">Normal</option>
+              <option value="repair">Butuh Perbaikan</option>
+              <option value="repairing">Sedang Perbaikan</option>
+            </select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Deskripsi</label><textarea class="form-input" rows="2"
+            id="af-desc" placeholder="Deskripsi..."></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save">Simpan</button></div>
+    </div>
+  </template>
+  <template id="tpl-modal-edit-facility">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title"></span><button class="modal-close" data-action="close"><i
+            data-lucide="x" style="width:14px;height:14px"></i></button></div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Nama</label><input class="form-input" id="ef-name" /></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Lantai</label><input class="form-input" id="ef-floor" />
+          </div>
+          <div class="form-group"><label class="form-label">Status</label><select class="form-input" id="ef-status">
+              <option value="ok">Normal</option>
+              <option value="repair">Butuh Perbaikan</option>
+              <option value="repairing">Sedang Perbaikan</option>
+            </select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Deskripsi</label><textarea class="form-input" rows="2"
+            id="ef-desc"></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-action="close">Batal</button><button
+          class="btn btn-primary" data-action="save">Simpan</button></div>
+    </div>
+  </template>
+
+  <!-- ─── LOG TEMPLATES ─── -->
+  <template id="tpl-log-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Log Aktivitas</h2>
+          <p>Riwayat semua aksi admin</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="search-wrap"><i data-lucide="search" class="search-icon" style="width:14px;height:14px"></i><input
+              id="log-search" placeholder="Cari aktivitas..." /></div>
+        </div>
+        <div class="activity-list" id="log-list" data-slot="log-items"></div>
+        <div class="pagination" style="margin-top:12px"><span class="info" data-bind="count"></span></div>
+      </div>
+    </div>
+  </template>
+  <template id="tpl-log-item">
+    <div class="activity-item">
+      <div class="act-dot"><i style="width:14px;height:14px"></i></div>
+      <div class="act-content" style="flex:1">
+        <div class="act-title"></div>
+        <div class="act-detail act-meta"></div>
+      </div>
+      <div class="log-time" style="font-size:11px;color:var(--slate-400);white-space:nowrap;padding-left:12px"></div>
+    </div>
+  </template>
+
+  <!-- ─── ADMIN REQUESTS TEMPLATES ─── -->
+  <template id="tpl-admin-requests-page">
+    <div>
+      <div class="section-header">
+        <div>
+          <h2>Permintaan User</h2>
+          <p>Kelola pengajuan pindah kamar &amp; checkout</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Customer</th><th>Tipe</th><th>Detail</th><th>Tanggal</th><th>Status</th><th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody data-slot="request-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-admin-request-row">
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--slate-400)" class="arq-id"></span></td>
+      <td style="font-weight:600" class="arq-customer"></td>
+      <td class="arq-type"></td>
+      <td class="arq-detail" style="font-size:12px;max-width:220px"></td>
+      <td style="font-size:12px;color:var(--slate-400)" class="arq-date"></td>
+      <td class="arq-status"></td>
+      <td><div style="display:flex;gap:6px" class="arq-actions"></div></td>
+    </tr>
+  </template>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/pages-dashboard.js"></script>
+  <script src="assets/js/pages-rooms.js"></script>
+  <script src="assets/js/pages-customers.js"></script>
+  <script src="assets/js/pages-orders.js"></script>
+  <script src="assets/js/pages-other.js"></script>
+  <script src="assets/js/pages-requests.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+
+</html>

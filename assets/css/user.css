@@ -1,0 +1,99 @@
+/* ─── USER-SPECIFIC STYLES ─── */
+
+.user-room-card {
+  background: linear-gradient(135deg, #fff 0%, var(--blue-50) 100%);
+  border-color: var(--blue-200);
+}
+
+/* Alert banner */
+.user-alert {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 18px; border-radius: 12px;
+  margin-bottom: 10px; font-size: 13px; font-weight: 500;
+  animation: slideUp 0.3s ease;
+}
+.user-alert.alert-warning {
+  background: var(--amber-50); border: 1px solid var(--amber-200);
+  color: var(--amber-700);
+}
+.user-alert.alert-danger {
+  background: var(--red-50); border: 1px solid var(--red-200);
+  color: var(--red-700);
+}
+.user-alert.alert-info {
+  background: var(--blue-50); border: 1px solid var(--blue-200);
+  color: var(--blue-700);
+}
+
+/* Payment methods */
+.pay-methods {
+  display: flex; flex-direction: column; gap: 8px;
+  margin-bottom: 16px;
+}
+.pay-method-group {
+  margin-bottom: 12px;
+}
+.pay-group-title {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--slate-400);
+  margin-bottom: 8px;
+}
+.pay-method-btn {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; border-radius: 10px;
+  border: 1.5px solid var(--slate-200); background: #fff;
+  cursor: pointer; transition: all 0.15s; width: 100%;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--slate-700); margin-bottom: 6px;
+}
+.pay-method-btn:hover {
+  border-color: var(--blue-400); background: var(--blue-50);
+}
+.pay-method-btn.selected {
+  border-color: var(--blue-500); background: var(--blue-50);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+}
+.pay-method-btn .pm-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: #fff;
+}
+.pay-method-btn .pm-name { font-weight: 600; }
+.pay-method-btn .pm-desc { font-size: 11px; color: var(--slate-400); }
+
+/* Payment detail (VA number etc) */
+.pay-detail {
+  background: var(--slate-50); border-radius: 12px;
+  padding: 20px; margin-top: 16px; text-align: center;
+}
+.pay-va-label {
+  font-size: 12px; font-weight: 600; color: var(--slate-500);
+  margin-bottom: 8px;
+}
+.pay-va-number {
+  font-family: 'DM Mono', monospace;
+  font-size: 24px; font-weight: 700; color: var(--slate-900);
+  letter-spacing: 2px; margin-bottom: 8px;
+}
+.pay-va-hint {
+  font-size: 11px; color: var(--slate-400);
+}
+
+/* Request cards */
+.request-action-card {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.request-action-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+}
+
+/* Lease countdown */
+.lease-countdown {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 8px;
+  font-size: 12px; font-weight: 600;
+}
+.lease-countdown.ok { background: var(--green-100); color: var(--green-700); }
+.lease-countdown.warning { background: var(--amber-100); color: var(--amber-700); }
+.lease-countdown.danger { background: var(--red-100); color: var(--red-700); }
